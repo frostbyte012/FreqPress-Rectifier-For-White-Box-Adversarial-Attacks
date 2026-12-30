@@ -9,6 +9,7 @@ FreqPress combines frequency-domain filtering (Butterworth) and lossy compressio
 - **Advanced Attacks**: Carlini-Wagner (C&W), DeepFool, and AutoAttack evaluations
 - **FreqPress Defense**: Butterworth low-pass filter + WebP compression pipeline
 - **Evaluation Scripts**: Comprehensive attack evaluations with and without defense
+- **Extended Evaluation (`revision_eval/`)**: Defense-aware and black-box attacks, comparisons with randomized smoothing, feature denoising, PatchCleanser and adversarially trained models, and scripts that regenerate every table and figure
 
 ### Image Processing Pipeline 
 
@@ -59,6 +60,15 @@ freqpress/
 │   ├── FreqPress_gflop.py           
 │   ├── GFLOPS_Marked_Code_Verification.ipynb
 │   ├──README.md
+├── revision_eval/                  # Revised-manuscript experiments (see revision_eval/README.md)
+│   ├── common.py                   # Corrected protocol: per-model preprocessing, true labels, FreqPress pipeline
+│   ├── run.py                      # Defense-unaware and defense-aware (BPDA, APGD, Square) runs
+│   ├── more.py                     # EOT, gradient-masking checks, transfer, Square, stages, other transforms, C&W, PatchFool
+│   ├── x13s.py ... x23.py          # Further experiments, one script each
+│   ├── reproduce_table7.py         # Standalone re-run of the submitted AutoAttack result
+│   ├── tables.py, figures.py       # Manuscript tables and figures from the saved JSON results
+│   ├── test_common.py              # Protocol unit tests
+│   └── README.md
 ├── README.md
 └── setup.py
 ```
@@ -73,8 +83,8 @@ freqpress/
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/freqpress.git
-cd freqpress
+git clone https://github.com/frostbyte012/FreqPress-Rectifier-For-White-Box-Adversarial-Attacks.git
+cd FreqPress-Rectifier-For-White-Box-Adversarial-Attacks
 
 # Create virtual environment (recommended)
 python -m venv venv
@@ -277,6 +287,28 @@ python -m attacks.autoattack_evaluation \
 - `--norm`: `Linf` or `L2`
 - `--version`: `standard` or `rand`
 - `--epsilon`: For `Linf`, typical: `0.01`, `0.03`, `0.05`; for `L2`, use a larger value (e.g. `0.5`)
+
+### 9. Revised Evaluation (Extended Benchmarks)
+
+The `revision_eval/` folder extends the evaluation of FreqPress with defense-aware attacks (BPDA, EOT, adaptive AutoAttack), black-box attacks (Square, transfer), C&W at rising confidence, comparisons with randomized smoothing, feature denoising, PatchCleanser and adversarially trained models, and MNIST, Fashion-MNIST, CIFAR-10 and CIFAR-100. Every model uses its own checkpoint preprocessing, and every adversarial image is scored through the real FreqPress pipeline, including WebP encoding.
+
+Highlights on DeiT-Small, the same 1,000 ImageNet-Mini images, standard AutoAttack at 4/255 crafted on the classifier:
+
+| Defense | Robust accuracy (%) | Extra GFLOPs | Works with any pretrained model |
+|---|---|---|---|
+| No defense | 0.00 | 0 | – |
+| PatchCleanser | 1.00 | 205.89 | ✓ |
+| Randomized smoothing (σ = 0.25) | 45.70 | 456.23 | ✗ |
+| **FreqPress** | **66.30** | **0.01044** | ✓ |
+
+```bash
+pip install -r requirements.txt git+https://github.com/fra31/auto-attack scipy fvcore
+python -m unittest revision_eval.test_common -v                  # protocol checks
+python -m revision_eval.run x02 --models deit_small --limit 32    # quick AutoAttack / PGD run
+python -m revision_eval.reproduce_table7 --n 500 --seed 1         # re-check the reported AutoAttack result
+```
+
+See [revision_eval/README.md](revision_eval/README.md) for the data layout and every experiment.
 
 ## Dataset Preparation
 
